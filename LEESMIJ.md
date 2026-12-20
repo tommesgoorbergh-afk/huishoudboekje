@@ -127,3 +127,9 @@ echte stand in je bank-app via **Stand bijwerken**.
 Wil je de app op je telefoon openen via een internetadres? Dan kun je `index.html`
 gratis online zetten, bijvoorbeeld via **Netlify Drop** (app.netlify.com/drop: map
 erin slepen) of **GitHub Pages**. Vraag gerust om hulp bij deze stap.
+
+## Partner kan niet meedoen? (overstappen)
+Heeft je partner per ongeluk op **Aanmaken** getikt in plaats van op **Meedoen**? Dan heeft die een eigen, leeg huishouden.
+Oplossing: je partner gaat in de app naar **Instellingen → "Toch meedoen met je partner?"** en vult daar jouw code in.
+
+Eenmalig nodig: voer het bestand `supabase/update-overstappen.sql` uit in Supabase (**SQL Editor → New query → plakken → Run**).

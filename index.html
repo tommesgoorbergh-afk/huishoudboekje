@@ -202,6 +202,7 @@
   .progress > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .2s; }
 
   /* ---------- inloggen ---------- */
+  #setupView .wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 48px; }
   .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
   .center-box { width: 100%; max-width: 420px; }
   .center-box .brand { padding: 0 0 18px; }
@@ -283,19 +284,21 @@
 <section id="setupView" class="hidden">
   <div class="wrap">
     <h1>Welkom! Nog één stap</h1>
-    <p><strong>De eerste</strong> van jullie maakt een huishouden aan. <strong>De tweede</strong> vult daarna de uitnodigingscode in.</p>
+    <p><strong>De eerste</strong> van jullie maakt een huishouden aan. <strong>De tweede</strong> kiest <strong>niet</strong> “Aanmaken”, maar vult de uitnodigingscode van de eerste in bij “Meedoen met je partner”.</p>
     <div class="grid">
       <form class="card" id="createHhForm">
         <h2>Nieuw huishouden maken</h2>
         <div class="field"><label for="hhName">Naam van het huishouden</label><input id="hhName" value="Ons huishouden" required></div>
         <div class="field"><label for="hhMyName1">Jouw voornaam</label><input id="hhMyName1" autocomplete="given-name" required></div>
         <button class="btn" type="submit">Aanmaken</button>
+        <p class="status" role="status" aria-live="polite" data-formstatus></p>
       </form>
       <form class="card" id="joinHhForm">
         <h2>Meedoen met je partner</h2>
-        <div class="field"><label for="hhCode">Uitnodigingscode</label><input id="hhCode" autocapitalize="characters" maxlength="6" required></div>
+        <div class="field"><label for="hhCode">Uitnodigingscode</label><input id="hhCode" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" required placeholder="bijv. 3FA9C1" aria-describedby="hhCodeHint"><span class="small muted" id="hhCodeHint">6 tekens: cijfers en de letters A t/m F. Staat er een O? Dat is een nul.</span></div>
         <div class="field"><label for="hhMyName2">Jouw voornaam</label><input id="hhMyName2" autocomplete="given-name" required></div>
         <button class="btn" type="submit">Meedoen</button>
+        <p class="status" role="status" aria-live="polite" data-formstatus></p>
       </form>
     </div>
     <p id="setupStatus" class="status" role="status" aria-live="polite"></p>
@@ -556,6 +559,13 @@
           <p class="small">Geef deze code aan je partner. Die maakt een eigen account aan en kiest “Meedoen met je partner”.</p>
           <p style="font-size:1.8rem;font-weight:700;letter-spacing:.2em;margin:.25rem 0" id="inviteCode"></p>
           <p class="small">Leden: <span id="memberList"></span></p>
+          <form id="switchHhForm" class="hidden" style="margin-top:1.25rem;border-top:1px solid var(--border);padding-top:1rem">
+            <h3>Toch meedoen met je partner?</h3>
+            <p class="small">Heb je per ongeluk zelf een huishouden aangemaakt, terwijl je partner er al een heeft? Vul dan hier de code van je partner in. Je stapt over naar jullie gezamenlijke huishouden. Wat je tot nu toe in je eigen (lege) huishouden had gezet, vervalt.</p>
+            <div class="field"><label for="swCode">Uitnodigingscode van je partner</label><input id="swCode" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" required placeholder="bijv. 3FA9C1"></div>
+            <button class="btn" type="submit">Overstappen</button>
+            <p class="status" role="status" aria-live="polite" data-formstatus></p>
+          </form>
         </div>
         <form class="card" id="settingsForm">
           <div class="field"><label for="setMyName">Mijn naam</label><input id="setMyName" required></div>
@@ -650,6 +660,8 @@ function niceError(e) {
   if (/Invalid login/i.test(m)) return "E-mailadres of wachtwoord klopt niet.";
   if (/already registered/i.test(m)) return "Dit e-mailadres heeft al een account. Log in.";
   if (/Email not confirmed/i.test(m)) return "Bevestig eerst je e-mailadres via de link in je mail.";
+  if (/Je hoort al bij een huishouden/i.test(m)) return "Je hebt al een eigen huishouden. Ga in de app naar Instellingen → “Toch meedoen met je partner?” en vul daar de code in.";
+  if (/switch_household|Could not find the function/i.test(m)) return "Deze functie staat nog niet in de database. Voer eerst het stukje SQL uit (zie LEESMIJ).";
   if (/row-level security/i.test(m)) return "Dit mag niet: je kunt alleen je eigen invoer wijzigen.";
   return m;
 }
@@ -818,6 +830,7 @@ const SupaStore = {
   },
   async createHousehold(name, dn) { this.ok(await this.sb.rpc("create_household", { p_name: name, p_display_name: dn })); },
   async joinHousehold(code, dn) { this.ok(await this.sb.rpc("join_household", { p_code: code, p_display_name: dn })); },
+  async switchHousehold(code, dn) { this.ok(await this.sb.rpc("switch_household", { p_code: code, p_display_name: dn })); },
   async updateHousehold(p) { this.ok(await this.sb.from("households").update(p).eq("id", this.hid)); },
   async updateMyName(n) { const me = await this.getUser(); this.ok(await this.sb.from("household_members").update({ display_name: n }).eq("user_id", me.id)); },
   async list(table) { // in blokken van 1000 (limiet van Supabase)
@@ -1406,6 +1419,7 @@ function renderAdvice() { $("#adviceList").innerHTML = adviceHtml(buildAdvice())
 /* ---------- INSTELLINGEN ---------- */
 function renderSettings() {
   $("#inviteCode").textContent = App.household.invite_code;
+  $("#switchHhForm").classList.toggle("hidden", App.store.mode === "demo" || App.members.length > 1);
   $("#memberList").textContent = App.members.map(m => m.display_name + (isMe(m.user_id) ? " (ik)" : "")).join(", ");
   if (!$("#settingsForm").contains(document.activeElement)) {
     $("#setMyName").value = (App.members.find(m => isMe(m.user_id)) || {}).display_name || "";
@@ -1443,10 +1457,27 @@ $("#signupBtn").addEventListener("click", async () => { const st = $("#authStatu
 $$("[data-logout]").forEach(b => b.addEventListener("click", async () => {
   if (App.store.mode === "demo") return alert("In demo-modus kun je niet uitloggen. Wissel van persoon bovenaan.");
   await App.store.signOut(); await route(); }));
-$("#createHhForm").addEventListener("submit", async e => { e.preventDefault();
-  try { await App.store.createHousehold($("#hhName").value, $("#hhMyName1").value); await route(); } catch (err) { say($("#setupStatus"), niceError(err), true); } });
-$("#joinHhForm").addEventListener("submit", async e => { e.preventDefault();
-  try { await App.store.joinHousehold($("#hhCode").value, $("#hhMyName2").value); await route(); } catch (err) { say($("#setupStatus"), niceError(err), true); } });
+const cleanCode = v => String(v).toUpperCase().replace(/\s+/g, "").replace(/O/g, "0");
+async function busyForm(form, busyText, job) {
+  const btn = form.querySelector("button[type=submit]"), st = form.querySelector("[data-formstatus]"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = busyText; say(st, "");
+  try { await job(); } catch (err) { say(st, niceError(err), true); st.scrollIntoView({ block: "nearest" }); }
+  finally { btn.disabled = false; btn.textContent = label; } }
+$("#createHhForm").addEventListener("submit", e => { e.preventDefault();
+  busyForm(e.target, "Bezig…", async () => { await App.store.createHousehold($("#hhName").value, $("#hhMyName1").value); await route(); }); });
+$("#joinHhForm").addEventListener("submit", e => { e.preventDefault();
+  const code = cleanCode($("#hhCode").value);
+  busyForm(e.target, "Bezig…", async () => {
+    if (!/^[0-9A-F]{6}$/.test(code)) throw new Error("Deze code klopt niet. Een code heeft 6 tekens: cijfers en de letters A t/m F.");
+    await App.store.joinHousehold(code, $("#hhMyName2").value); await route(); }); });
+$("#switchHhForm").addEventListener("submit", e => { e.preventDefault();
+  const code = cleanCode($("#swCode").value);
+  busyForm(e.target, "Bezig…", async () => {
+    if (!/^[0-9A-F]{6}$/.test(code)) throw new Error("Deze code klopt niet. Een code heeft 6 tekens: cijfers en de letters A t/m F.");
+    if (!confirm("Overstappen naar het huishouden van je partner? Wat je in je eigen huishouden had ingevuld, vervalt.")) return;
+    const me = App.members.find(m => isMe(m.user_id));
+    await App.store.switchHousehold(code, me ? me.display_name : "");
+    await route(); goTab("overzicht"); say($("#appStatus"), "Gelukt! Je zit nu in het gezamenlijke huishouden."); }); });
 
 // Navigatie
 document.addEventListener("click", e => {
