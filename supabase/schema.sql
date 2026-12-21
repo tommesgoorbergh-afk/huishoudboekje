@@ -11,6 +11,8 @@ create table if not exists public.households (
   name         text not null,
   invite_code  text not null unique default upper(substr(md5(random()::text), 1, 6)),
   split_mode   text not null default 'gelijk' check (split_mode in ('gelijk', 'inkomen')),
+  joint_start_balance numeric(12,2),   -- beginsaldo gezamenlijke rekening
+  joint_start_date    date,
   created_at   timestamptz not null default now()
 );
 
@@ -68,7 +70,7 @@ create table if not exists public.transactions (
   id           uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
   user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  type         text not null check (type in ('inkomst', 'uitgave', 'sparen')),
+  type         text not null check (type in ('inkomst', 'uitgave', 'sparen', 'inleg')),
   category_id  uuid references public.categories (id) on delete set null,
   account_id   uuid references public.savings_accounts (id) on delete set null,  -- bij 'sparen'
   amount       numeric(12,2) not null check (amount > 0),
@@ -86,7 +88,7 @@ create table if not exists public.recurring (
   id            uuid primary key default gen_random_uuid(),
   household_id  uuid not null references public.households (id) on delete cascade,
   user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade, -- wie betaalt/ontvangt
-  type          text not null check (type in ('inkomst', 'uitgave', 'sparen')),
+  type          text not null check (type in ('inkomst', 'uitgave', 'sparen', 'inleg')),
   category_id   uuid references public.categories (id) on delete set null,
   account_id    uuid references public.savings_accounts (id) on delete cascade,
   amount        numeric(12,2) not null check (amount > 0),

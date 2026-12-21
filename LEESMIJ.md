@@ -133,3 +133,13 @@ Heeft je partner per ongeluk op **Aanmaken** getikt in plaats van op **Meedoen**
 Oplossing: je partner gaat in de app naar **Instellingen → "Toch meedoen met je partner?"** en vult daar jouw code in.
 
 Eenmalig nodig: voer het bestand `supabase/update-overstappen.sql` uit in Supabase (**SQL Editor → New query → plakken → Run**).
+
+## Gezamenlijke rekening & eigen rekeningen
+Jullie hebben ieder een eigen rekening (waar het salaris op komt) en samen een gezamenlijke rekening waar de meeste kosten vanaf gaan.
+
+- **Inleg**: geld dat je van je eigen rekening naar de gezamenlijke rekening overmaakt. Zet het als **Vaste inleg** bij 🔁 Vaste posten, dan loopt het elke maand door. Inleg telt niet als uitgave.
+- **Betaald van**: bij elke uitgave kies je 🏦 Gezamenlijke rekening of 👤 Eigen rekening. Wat je van je eigen rekening betaalt, wordt niet verrekend.
+- **Saldo**: vul bij ⚙️ Instellingen één keer het saldo van de gezamenlijke rekening op een datum in. Daarna rekent de app het saldo zelf bij.
+- Het **Overzicht** toont de kaart *Gezamenlijke rekening* (inleg, uitgaven, saldo) en *Eigen rekeningen* (inkomen − inleg − eigen uitgaven = over).
+
+Eenmalig nodig: voer `supabase/update-gezamenlijke-rekening.sql` uit in Supabase (**SQL Editor → New query → plakken → Run**).

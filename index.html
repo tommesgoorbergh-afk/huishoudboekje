@@ -346,9 +346,10 @@
       </div>
       <div class="grid" id="groupCards"></div>
       <div class="grid-2 section-gap">
-        <div class="card"><h3>Samen verrekenen</h3><div id="settle"></div></div>
-        <div class="card"><h3>Vermogen in het kort</h3><div id="wealthMini"></div></div>
+        <div class="card"><h3>🏦 Gezamenlijke rekening</h3><div id="jointCard"></div></div>
+        <div class="card"><h3>👤 Eigen rekeningen</h3><div id="ownCard"></div></div>
       </div>
+      <div class="card section-gap"><h3>Vermogen in het kort</h3><div id="wealthMini"></div></div>
       <div class="card section-gap">
         <div class="spread"><h3>Belangrijkste tips</h3><button class="link" data-goto="advies">Alle tips</button></div>
         <div id="topAdvice"></div>
@@ -382,7 +383,9 @@
             <label><input type="radio" name="txType" value="uitgave" checked><span>Uitgave</span></label>
             <label><input type="radio" name="txType" value="inkomst"><span>Inkomst</span></label>
             <label><input type="radio" name="txType" value="sparen"><span>Sparen / beleggen</span></label>
+            <label><input type="radio" name="txType" value="inleg"><span>Inleg</span></label>
           </div>
+          <p class="help hidden" id="txInlegHelp">Inleg = geld dat je van je eigen rekening naar de gezamenlijke rekening overmaakt. Het telt niet als uitgave.</p>
         </fieldset>
         <div class="form-grid">
           <div class="field">
@@ -402,7 +405,12 @@
           <div class="field"><label for="txDesc">Omschrijving <span class="muted small">(optioneel)</span></label>
             <input id="txDesc" placeholder="bijv. Albert Heijn"></div>
         </div>
-        <div class="field"><label class="check"><input type="checkbox" id="txShared"> 🤝 Gezamenlijk (voor ons allebei, wordt verrekend)</label></div>
+        <fieldset id="txFromWrap"><legend id="txFromLegend">Betaald van</legend>
+          <div class="seg">
+            <label><input type="radio" name="txFrom" value="gez" checked><span>🏦 Gezamenlijke rekening</span></label>
+            <label><input type="radio" name="txFrom" value="eigen"><span>👤 Eigen rekening</span></label>
+          </div>
+        </fieldset>
         <div class="field" id="txRepeatWrap">
           <label class="check"><input type="checkbox" id="txRepeat"> 🔁 Dit komt vaker terug (vaste post — hoef je niet meer elke keer in te voeren)</label>
           <div class="row hidden" id="txRepeatOpts" style="margin:.4rem 0 0 1.8rem">
@@ -439,7 +447,9 @@
             <label><input type="radio" name="recType" value="uitgave" checked><span>Vaste last</span></label>
             <label><input type="radio" name="recType" value="inkomst"><span>Vast inkomen</span></label>
             <label><input type="radio" name="recType" value="sparen"><span>Automatisch sparen</span></label>
+            <label><input type="radio" name="recType" value="inleg"><span>Vaste inleg</span></label>
           </div>
+          <p class="help hidden" id="recInlegHelp">Vaste inleg = het bedrag dat iemand elke maand van de eigen rekening naar de gezamenlijke rekening overmaakt.</p>
         </fieldset>
         <div class="form-grid">
           <div class="field"><label for="recDesc">Naam</label><input id="recDesc" placeholder="bijv. Netflix, Salaris, Zorgverzekering" required></div>
@@ -452,9 +462,14 @@
             <span class="help">De dag bepaalt wanneer in de maand hij afgeschreven wordt.</span></div>
           <div class="field"><label for="recEnd">Laatste keer <span class="muted small">(optioneel)</span></label><input id="recEnd" type="date">
             <span class="help">Leeg laten = loopt door.</span></div>
-          <div class="field"><label for="recWho">Wie betaalt / ontvangt?</label><select id="recWho"></select></div>
+          <div class="field"><label for="recWho" id="recWhoLabel">Van wie?</label><select id="recWho"></select></div>
         </div>
-        <div class="field"><label class="check"><input type="checkbox" id="recShared"> 🤝 Gezamenlijk</label></div>
+        <fieldset id="recFromWrap"><legend id="recFromLegend">Betaald van</legend>
+          <div class="seg">
+            <label><input type="radio" name="recFrom" value="gez" checked><span>🏦 Gezamenlijke rekening</span></label>
+            <label><input type="radio" name="recFrom" value="eigen"><span>👤 Eigen rekening</span></label>
+          </div>
+        </fieldset>
         <div class="field hidden" id="recFromNowWrap"><label class="check"><input type="checkbox" id="recFromNow" checked>
           <span>Wijziging pas laten ingaan vanaf <strong id="recFromNowMonth"></strong> (eerdere maanden houden het oude bedrag)</span></label></div>
         <div class="row">
@@ -519,7 +534,7 @@
             <div class="field"><label for="mortPayer">Wie betaalt de termijn?</label><select id="mortPayer"></select></div>
           </div>
           <div class="field"><label class="check"><input type="checkbox" id="mortAuto" checked> 🔁 Maandtermijn automatisch als vaste last meetellen (categorie Hypotheek)</label></div>
-          <div class="field"><label class="check"><input type="checkbox" id="mortShared" checked> 🤝 Gezamenlijk</label></div>
+          <div class="field"><label class="check"><input type="checkbox" id="mortShared" checked> 🏦 Betaald van de gezamenlijke rekening</label></div>
           <div class="field hidden" id="mortRegenWrap"><label class="check"><input type="checkbox" id="mortRegen"> Aflossingsschema opnieuw berekenen (overschrijft het huidige schema)</label></div>
           <div class="row"><button class="btn" type="submit" id="mortSubmit">Opslaan</button>
             <button class="btn secondary hidden" type="button" id="mortCancel">Annuleren</button></div>
@@ -573,9 +588,12 @@
         <form class="card" id="settingsForm">
           <div class="field"><label for="setMyName">Mijn naam</label><input id="setMyName" required></div>
           <div class="field"><label for="setHhName">Naam huishouden</label><input id="setHhName" required></div>
-          <fieldset><legend>Gezamenlijke kosten verdelen</legend>
-            <label class="check"><input type="radio" name="splitMode" value="gelijk"> Gelijk (50/50)</label>
-            <label class="check"><input type="radio" name="splitMode" value="inkomen"> Naar verhouding van inkomen</label>
+          <fieldset><legend>🏦 Gezamenlijke rekening</legend>
+            <p class="small muted" style="margin-top:0">Kijk in je bank-app wat er op een bepaalde dag op de gezamenlijke rekening stond. Vanaf die dag rekent de app het saldo zelf bij.</p>
+            <div class="form-grid">
+              <div class="field"><label for="setJointBal">Saldo (€)</label><input id="setJointBal" inputmode="decimal" placeholder="bijv. 1.250,00"></div>
+              <div class="field"><label for="setJointDate">Op datum</label><input id="setJointDate" type="date"></div>
+            </div>
           </fieldset>
           <button class="btn" type="submit">Opslaan</button>
           <p id="setStatus" class="status" role="status" aria-live="polite"></p>
@@ -664,6 +682,7 @@ function niceError(e) {
   if (/already registered/i.test(m)) return "Dit e-mailadres heeft al een account. Log in.";
   if (/Email not confirmed/i.test(m)) return "Bevestig eerst je e-mailadres via de link in je mail.";
   if (/Je hoort al bij een huishouden/i.test(m)) return "Je hebt al een eigen huishouden. Ga in de app naar Instellingen → “Toch meedoen met je partner?” en vul daar de code in.";
+  if (/type_check|joint_start/i.test(m)) return "De database kent dit nog niet. Voer eerst het SQL-stukje “update-gezamenlijke-rekening.sql” uit in Supabase (zie LEESMIJ).";
   if (/switch_household|Could not find the function/i.test(m)) return "Deze functie staat nog niet in de database. Voer eerst het stukje SQL uit (zie LEESMIJ).";
   if (/row-level security/i.test(m)) return "Dit mag niet: je kunt alleen je eigen invoer wijzigen.";
   return m;
@@ -717,7 +736,7 @@ function genSchedule(m) {
    3. OPSLAG – DEMO (alleen in deze browser)
    ===================================================================== */
 const DemoStore = {
-  mode: "demo", KEY: "huishoudboekje-demo-v2", s: null,
+  mode: "demo", KEY: "huishoudboekje-demo-v3", s: null,
   save() { localStorage.setItem(this.KEY, JSON.stringify(this.s)); },
   async init() { try { this.s = JSON.parse(localStorage.getItem(this.KEY)); } catch { this.s = null; } if (!this.s) this.seed(); },
   seed() {
@@ -740,6 +759,8 @@ const DemoStore = {
     rec(B, "uitgave", "Netflix", 13.99, "Abonnementen & streaming", 12);
     rec(A, "uitgave", "Sportschool", 34.99, "Uitjes & hobby's", 1);
     rec(A, "uitgave", "Autoverzekering", 186, "Verzekeringen", 15, true, 3);
+    rec(A, "inleg", "Inleg gezamenlijke rekening", 1900, null, 25);
+    rec(B, "inleg", "Inleg gezamenlijke rekening", 1500, null, 25);
     // spaarrekeningen
     const acc = (name, kind, owner, goal, goalDate, startVal, val) => {
       const id = uid(); t.savings_accounts.push({ id, household_id: hid, name, kind, owner_user_id: owner, goal_amount: goal, goal_date: goalDate });
@@ -772,7 +793,7 @@ const DemoStore = {
       if (rnd() > .45) add(B, "Kleding", 35 + rnd() * 80, 18, "Kleding");
       if (i === 0) add(A, "Cadeaus", 145, 16, "Kerstcadeaus", true);
     }
-    this.s = { currentUser: A, household: { id: hid, name: "Ons huishouden (demo)", invite_code: "DEMO01", split_mode: "gelijk" },
+    this.s = { currentUser: A, household: { id: hid, name: "Ons huishouden (demo)", invite_code: "DEMO01", split_mode: "gelijk", joint_start_balance: 1250, joint_start_date: addMonths(cur, -3) + "-01" },
       members: [{ household_id: hid, user_id: A, display_name: "Partner A" }, { household_id: hid, user_id: B, display_name: "Partner B" }], t };
     this.save();
   },
@@ -950,24 +971,45 @@ function monthStats(ym) {
     byCat[k] = (byCat[k] || 0) + t.amount; const g = c ? c.group_key : "overig"; byGroup[g] = (byGroup[g] || 0) + t.amount; });
   const fixed = sum(exp.filter(t => t.auto || (catById(t.category_id) || {}).is_fixed));
   const byPerson = {};
-  App.members.forEach(m => byPerson[m.user_id] = { income: 0, expense: 0, saved: 0, sharedPaid: 0 });
-  list.forEach(t => { const p = byPerson[t.user_id] || (byPerson[t.user_id] = { income: 0, expense: 0, saved: 0, sharedPaid: 0 });
-    if (t.type === "inkomst") p.income += t.amount; else if (t.type === "sparen") p.saved += t.amount;
-    else { p.expense += t.amount; if (t.shared) p.sharedPaid += t.amount; } });
+  // Per persoon: wat ging er via de EIGEN rekening (gezamenlijke posten tellen hier niet mee)
+  const blank = () => ({ income: 0, expense: 0, saved: 0, inleg: 0 });
+  App.members.forEach(m => byPerson[m.user_id] = blank());
+  list.forEach(t => { const p = byPerson[t.user_id] || (byPerson[t.user_id] = blank());
+    if (t.type === "inleg") p.inleg += t.amount;
+    else if (t.shared) return;
+    else if (t.type === "inkomst") p.income += t.amount; else if (t.type === "sparen") p.saved += t.amount; else p.expense += t.amount; });
+  // Gezamenlijke rekening: inleg en gezamenlijke inkomsten erin, gezamenlijke uitgaven en sparen eruit
+  const joint = { inleg: sum(list.filter(t => t.type === "inleg")), income: sum(inc.filter(t => t.shared)),
+    expense: sum(exp.filter(t => t.shared)), saved: sum(sav.filter(t => t.shared)), fixed: sum(exp.filter(t => t.shared && (t.auto || (catById(t.category_id) || {}).is_fixed))) };
+  joint.net = joint.inleg + joint.income - joint.expense - joint.saved;
   const aflossing = sum(list.filter(t => t.aflossing), t => t.aflossing);
-  return { list, income, expense, saved, free: income - expense - saved, fixed, byCat, byGroup, byPerson, aflossing,
-           shared: sum(exp.filter(t => t.shared)), savingsRate: income > 0 ? (income - expense) / income : null };
+  return { list, income, expense, saved, free: income - expense - saved, fixed, byCat, byGroup, byPerson, aflossing, joint,
+           savingsRate: income > 0 ? (income - expense) / income : null };
 }
 
-function settlement(st) {
-  const ids = App.members.map(m => m.user_id);
-  if (ids.length < 2 || st.shared === 0) return null;
-  const totInc = sum(ids, id => st.byPerson[id].income);
-  const bal = ids.map(id => { const share = App.household.split_mode === "inkomen" && totInc > 0 ? st.byPerson[id].income / totInc : 1 / ids.length;
-    return { id, share, paid: st.byPerson[id].sharedPaid, owes: st.shared * share, bal: st.byPerson[id].sharedPaid - st.shared * share }; });
-  const debtor = bal.reduce((a, b) => a.bal < b.bal ? a : b), creditor = bal.reduce((a, b) => a.bal > b.bal ? a : b);
-  return { bal, debtor, creditor, amount: Math.max(0, -debtor.bal) };
+// Saldo van de gezamenlijke rekening aan het eind van maand ym (null als er geen beginsaldo is)
+const jointEffect = t => t.type === "inleg" ? t.amount : !t.shared ? 0 : t.type === "inkomst" ? t.amount : -t.amount;
+function jointStart() {
+  const h = App.household || {};
+  if (h.joint_start_balance == null || h.joint_start_balance === "" || !h.joint_start_date) return null;
+  return { bal: Number(h.joint_start_balance), date: String(h.joint_start_date).slice(0, 10) };
 }
+function jointBalance(ym) {
+  const s = jointStart(); if (!s) return null;
+  const startYm = s.date.slice(0, 7); if (ym < startYm) return null;
+  let bal = s.bal;
+  for (let m = startYm; m <= ym; m = addMonths(m, 1)) monthTx(m).forEach(t => { if (t.date >= s.date) bal += jointEffect(t); });
+  return bal;
+}
+// Saldo op een bepaalde dag (voor "nu")
+function jointBalanceOn(day) {
+  const s = jointStart(); if (!s || day < s.date) return null;
+  const ym = day.slice(0, 7);
+  let bal = s.date.slice(0, 7) < ym ? jointBalance(addMonths(ym, -1)) : s.bal;
+  monthTx(ym).forEach(t => { if (t.date >= s.date && t.date <= day) bal += jointEffect(t); });
+  return bal;
+}
+
 
 // Vaste posten omgerekend naar "per maand"
 const perMonth = r => r.amount / r.every_months;
@@ -1053,18 +1095,25 @@ function fillSelects() {
   const txType = $("input[name=txType]:checked").value;
   const keepCat = $("#txCategory").value, keepAcc = $("#txAccount").value;
   const defCat = keepCat || (D().categories.find(c => c.type === txType && /boodschappen|salaris/i.test(c.name)) || {}).id;
-  if (txType !== "sparen") $("#txCategory").innerHTML = categoryOptions(txType, defCat);
+  if (txType === "inkomst" || txType === "uitgave") $("#txCategory").innerHTML = categoryOptions(txType, defCat);
   $("#txAccount").innerHTML = accountOptions(keepAcc) || `<option value="">(maak eerst een rekening aan bij Sparen &amp; huis)</option>`;
-  $("#txCatField").classList.toggle("hidden", txType === "sparen");
+  $("#txCatField").classList.toggle("hidden", txType === "sparen" || txType === "inleg");
   $("#txAccField").classList.toggle("hidden", txType !== "sparen");
+  $("#txFromWrap").classList.toggle("hidden", txType === "inleg");
+  $("#txInlegHelp").classList.toggle("hidden", txType !== "inleg");
+  $("#txFromLegend").textContent = txType === "inkomst" ? "Ontvangen op" : "Betaald van";
   if (!$("#txDate").value) $("#txDate").value = todayStr();
 
   const recType = $("input[name=recType]:checked").value;
   const keepRc = $("#recCategory").value, keepRa = $("#recAccount").value, keepWho = $("#recWho").value || App.user.id;
-  if (recType !== "sparen") $("#recCategory").innerHTML = categoryOptions(recType, keepRc);
+  if (recType === "inkomst" || recType === "uitgave") $("#recCategory").innerHTML = categoryOptions(recType, keepRc);
   $("#recAccount").innerHTML = accountOptions(keepRa) || `<option value="">(maak eerst een rekening aan)</option>`;
-  $("#recCatField").classList.toggle("hidden", recType === "sparen");
+  $("#recCatField").classList.toggle("hidden", recType === "sparen" || recType === "inleg");
   $("#recAccField").classList.toggle("hidden", recType !== "sparen");
+  $("#recFromWrap").classList.toggle("hidden", recType === "inleg");
+  $("#recInlegHelp").classList.toggle("hidden", recType !== "inleg");
+  $("#recFromLegend").textContent = recType === "inkomst" ? "Ontvangen op" : "Betaald van";
+  $("#recWhoLabel").textContent = recType === "inleg" ? "Wie legt in?" : recType === "inkomst" ? "Wie ontvangt?" : "Wie?";
   $("#recWho").innerHTML = memberOptions(keepWho);
   if (!$("#recStart").value) $("#recStart").value = thisYm() + "-01";
 
@@ -1121,15 +1170,35 @@ function renderOverview() {
       ${st.byCat.none && g.key === "overig" ? `<div class="cat-line"><span>Zonder categorie</span><span class="amt">${fmt(st.byCat.none)}</span></div>` : ""}</div>`;
   }).join("");
 
-  // Verrekening
-  const s = settlement(st);
-  $("#settle").innerHTML = App.members.length < 2 ? `<p class="muted">Nodig je partner uit (⚙️ Instellingen) om kosten te verrekenen.</p>`
-    : !s ? `<p class="muted">Nog geen gezamenlijke kosten deze maand.</p>`
-    : `<p class="big" style="font-size:1.25rem;margin:.2rem 0 .6rem">${s.amount < 0.5 ? "Jullie staan quitte 👍"
-         : `${esc(memberName(s.debtor.id))} betaalt <span class="num">${fmt(s.amount)}</span> aan ${esc(memberName(s.creditor.id))}`}</p>
-       <table><thead><tr><th>Naam</th><th class="r">Betaald</th><th class="r">Eerlijk deel</th></tr></thead><tbody>${
-         s.bal.map(b => `<tr><td>${esc(memberName(b.id))} <span class="muted small">${Math.round(b.share * 100)}%</span></td><td class="r">${fmt(b.paid)}</td><td class="r">${fmt(b.owes)}</td></tr>`).join("")}</tbody></table>
-       <p class="muted small" style="margin-bottom:0">Gezamenlijk totaal ${fmt(st.shared)}, verdeeld ${App.household.split_mode === "inkomen" ? "naar inkomen" : "50/50"}.</p>`;
+  // Gezamenlijke rekening
+  const j = st.joint, endBal = jointBalance(App.month), isNow = App.month === thisYm(), nowBal = isNow ? jointBalanceOn(todayStr()) : null;
+  const inlegRows = App.members.map(mb => [mb, st.byPerson[mb.user_id] ? st.byPerson[mb.user_id].inleg : 0]);
+  const hasInlegRec = D().recurring.some(r => r.type === "inleg");
+  const row = (label, v, cls = "") => `<tr><td>${label}</td><td class="r ${cls}">${v}</td></tr>`;
+  $("#jointCard").innerHTML = (endBal !== null
+      ? `<p class="big" style="font-size:1.25rem;margin:.2rem 0 .1rem">${isNow ? "Saldo nu" : App.month < thisYm() ? "Saldo eind van de maand" : "Verwacht saldo eind van de maand"}:
+           <span class="num ${(isNow ? nowBal : endBal) < 0 ? "neg" : ""}">${(isNow ? nowBal : endBal) < 0 ? "−" : ""}${fmt(Math.abs(isNow ? nowBal : endBal))}</span></p>
+         ${isNow ? `<p class="small muted" style="margin-top:0">Verwacht eind van de maand: <strong class="${endBal < 0 ? "neg" : ""}">${endBal < 0 ? "−" : ""}${fmt(Math.abs(endBal))}</strong></p>` : ""}`
+      : `<p class="small muted">Vul bij <button class="link" data-goto="instellingen">Instellingen</button> het saldo van de gezamenlijke rekening in, dan rekent de app het saldo bij.</p>`)
+    + `<table><tbody>
+        ${inlegRows.map(([mb, v]) => row(`Inleg ${esc(mb.display_name)}`, `+ ${fmt(v)}`)).join("")}
+        ${j.income ? row("Overige inkomsten", `+ ${fmt(j.income)}`) : ""}
+        ${row("Uitgaven", `− ${fmt(j.expense)}`)}
+        ${j.saved ? row("Naar sparen", `− ${fmt(j.saved)}`) : ""}
+        <tr class="highlight"><td><strong>Over deze maand</strong></td><td class="r ${j.net >= 0 ? "pos" : "neg"}"><strong>${j.net < 0 ? "−" : ""}${fmt(Math.abs(j.net))}</strong></td></tr>
+      </tbody></table>`
+    + (hasInlegRec ? "" : `<p class="small" style="margin-bottom:0">💡 <button class="link" data-newinleg>Stel jullie vaste inleg in</button>, dan loopt die elke maand automatisch door.</p>`);
+
+  // Eigen rekeningen
+  $("#ownCard").innerHTML = App.members.length ? `<div class="table-scroll"><table><thead><tr><th></th>${App.members.map(mb => `<th class="r">${esc(mb.display_name)}</th>`).join("")}</tr></thead><tbody>
+      <tr><td>Inkomen</td>${App.members.map(mb => `<td class="r">+ ${fmt(st.byPerson[mb.user_id].income)}</td>`).join("")}</tr>
+      <tr><td>Inleg gezamenlijk</td>${App.members.map(mb => `<td class="r">− ${fmt(st.byPerson[mb.user_id].inleg)}</td>`).join("")}</tr>
+      <tr><td>Eigen uitgaven</td>${App.members.map(mb => `<td class="r">− ${fmt(st.byPerson[mb.user_id].expense)}</td>`).join("")}</tr>
+      ${App.members.some(mb => st.byPerson[mb.user_id].saved) ? `<tr><td>Eigen sparen</td>${App.members.map(mb => `<td class="r">− ${fmt(st.byPerson[mb.user_id].saved)}</td>`).join("")}</tr>` : ""}
+      <tr class="highlight"><td><strong>Over</strong></td>${App.members.map(mb => { const p = st.byPerson[mb.user_id], v = p.income - p.inleg - p.expense - p.saved;
+        return `<td class="r ${v >= 0 ? "pos" : "neg"}"><strong>${v < 0 ? "−" : ""}${fmt(Math.abs(v))}</strong></td>`; }).join("")}</tr>
+    </tbody></table></div>
+    <p class="small muted" style="margin-bottom:0">Alleen wat via de eigen rekening loopt. Uitgaven van de gezamenlijke rekening staan links.</p>` : "";
 
   // Vermogen mini
   const w = wealth();
@@ -1181,7 +1250,7 @@ function renderTrend() {
 function filteredTx() {
   const who = $("#fWho").value, type = $("#fType").value, q = $("#fSearch").value.trim().toLowerCase();
   return monthTx(App.month).filter(t => {
-    if (who === "shared" && !t.shared) return false;
+    if (who === "shared" && !t.shared && t.type !== "inleg") return false;
     if (who && who !== "shared" && t.user_id !== who) return false;
     if (type && t.type !== type) return false;
     if (q) { const c = catById(t.category_id), a = accById(t.account_id);
@@ -1190,21 +1259,22 @@ function filteredTx() {
   });
 }
 function txLabel(t) {
+  if (t.type === "inleg") return "🏦 Inleg gezamenlijke rekening";
   if (t.type === "sparen") { const a = accById(t.account_id); return a ? `${ACC_KIND[a.kind].icon} ${esc(a.name)}` : "💰 Sparen"; }
   const c = catById(t.category_id); return c ? `${c.icon} ${esc(c.name)}` : "❔ –";
 }
 function renderTxTable() {
   const fw = $("#fWho"), prev = fw.value;
-  fw.innerHTML = `<option value="">Iedereen</option>` + memberOptions(null) + `<option value="shared">🤝 Alleen gezamenlijk</option>`;
+  fw.innerHTML = `<option value="">Iedereen</option>` + memberOptions(null) + `<option value="shared">🏦 Gezamenlijke rekening</option>`;
   fw.value = prev;
   const list = filteredTx();
   if (!list.length) { $("#txTable").innerHTML = `<p class="muted">Geen posten gevonden.</p>`; return; }
-  const sign = { inkomst: "+ ", uitgave: "− ", sparen: "→ " };
+  const sign = { inkomst: "+ ", uitgave: "− ", sparen: "→ ", inleg: "⇄ " };
   $("#txTable").innerHTML = `<table><caption class="muted small" style="text-align:left">${list.length} posten · in ${fmt(sum(list.filter(t => t.type === "inkomst")))} · uit ${fmt(sum(list.filter(t => t.type === "uitgave")))} · gespaard ${fmt(sum(list.filter(t => t.type === "sparen")))}</caption>
     <thead><tr><th>Datum</th><th>Omschrijving</th><th>Categorie</th><th>Wie</th><th class="r">Bedrag</th><th><span class="sr-only">Acties</span></th></tr></thead><tbody>${
     list.map(t => {
       const badges = (t.auto === "vast" ? ' <span class="badge auto">🔁 vast</span>' : t.auto === "hypotheek" ? ' <span class="badge auto">🏠 hypotheek</span>' : "")
-        + (t.recurring_id && !t.auto ? ' <span class="badge">aangepast</span>' : "") + (t.shared ? ' <span class="badge">🤝 samen</span>' : "");
+        + (t.recurring_id && !t.auto ? ' <span class="badge">aangepast</span>' : "") + (t.type !== "inleg" ? (t.shared ? ' <span class="badge">🏦 gezamenlijk</span>' : ' <span class="badge">👤 eigen</span>') : "");
       let actions = "";
       if (t.auto === "vast") actions = `<button class="btn secondary small" data-adjust="${t.id}">Aanpassen</button> <button class="btn danger small" data-skip="${t.id}">Overslaan</button>`;
       else if (!t.auto && isMe(t.user_id)) actions = `<button class="btn secondary small" data-edit="${t.id}">Wijzig</button> <button class="btn danger small" data-del="${t.id}" aria-label="Verwijder ${esc(t.description || "post")}">Verwijder</button>`;
@@ -1233,10 +1303,10 @@ function renderFixed() {
       return `<tr><td>🏠 ${esc(m.name)} <span class="badge auto">uit aflossingsplan</span></td><td>🏠 Hypotheek</td><td>per maand</td><td class="r">${fmt(s.row ? s.row.interest + s.row.principal : 0)}</td><td>${esc(memberName(m.payer_user_id))}</td><td class="small">t/m ${s.endDate ? monthName(s.endDate.slice(0, 7), "shortY") : "–"}</td><td><button class="btn secondary small" data-goto="sparen">Bekijk</button></td></tr>`; }).join("");
     if (!rows.length && !extra) return `<div class="card"><h3>${title}</h3><p class="muted">Nog niets. Voeg hieronder een vaste post toe.</p></div>`;
     return `<div class="card"><h3>${title}</h3><div class="table-scroll"><table>
-      <thead><tr><th>Naam</th><th>${type === "sparen" ? "Rekening" : "Categorie"}</th><th>Hoe vaak</th><th class="r">Bedrag</th><th>Wie</th><th>Periode</th><th><span class="sr-only">Acties</span></th></tr></thead><tbody>${extra}${
+      <thead><tr><th>Naam</th><th>${type === "sparen" ? "Rekening" : type === "inleg" ? "Naar" : "Categorie"}</th><th>Hoe vaak</th><th class="r">Bedrag</th><th>Wie</th><th>Periode</th><th><span class="sr-only">Acties</span></th></tr></thead><tbody>${extra}${
       rows.map(r => { const ended = r.end_month && r.end_month.slice(0, 7) < thisYm();
         const skips = (r.skip_months || []).filter(Boolean).sort();
-        return `<tr class="${ended ? "dim" : ""}"><td>${esc(r.description)}${r.shared ? ' <span class="badge">🤝 samen</span>' : ""}${ended ? ' <span class="badge">gestopt</span>' : ""}
+        return `<tr class="${ended ? "dim" : ""}"><td>${esc(r.description)}${r.type === "inleg" ? "" : r.shared ? ' <span class="badge">🏦 gezamenlijk</span>' : ' <span class="badge">👤 eigen</span>'}${ended ? ' <span class="badge">gestopt</span>' : ""}
             ${skips.length ? `<div class="small muted">aangepast/overgeslagen: ${skips.map(s => `${monthName(s, "shortY")} <button class="link small" data-unskip="${r.id}|${s}" aria-label="Herstel ${monthName(s)}">herstel</button>`).join(", ")}</div>` : ""}</td>
           <td>${txLabel(r)}</td><td>${EVERY[r.every_months]}${r.every_months > 1 ? `<div class="small muted">≈ ${fmt(perMonth(r))} p/m</div>` : ""}</td>
           <td class="r">${fmt(r.amount)}</td><td>${esc(memberName(r.user_id))}</td>
@@ -1246,7 +1316,7 @@ function renderFixed() {
             <button class="btn danger small" data-recdel="${r.id}" aria-label="Verwijder ${esc(r.description)}">✕</button></div></td></tr>`; }).join("")}
       </tbody></table></div></div>`;
   };
-  $("#fixedLists").innerHTML = section("inkomst", "Vaste inkomsten") + section("uitgave", "Vaste lasten &amp; abonnementen") + section("sparen", "Automatisch sparen &amp; beleggen");
+  $("#fixedLists").innerHTML = section("inkomst", "Vaste inkomsten") + section("inleg", "Vaste inleg gezamenlijke rekening") + section("uitgave", "Vaste lasten &amp; abonnementen") + section("sparen", "Automatisch sparen &amp; beleggen");
 }
 
 /* ---------- SPAREN & HUIS ---------- */
@@ -1392,6 +1462,21 @@ function buildAdvice() {
   if (st.income > 0) { const fr = st.fixed / st.income;
     if (fr > .6) out.push(["warn", `Vaste lasten zijn ${Math.round(fr * 100)}% van het inkomen`, "Dat is hoog. Vergelijk jaarlijks energie, verzekeringen en abonnementen — overstappen levert vaak tientallen euro’s per maand op."]);
     else if (st.fixed > 0) out.push(["info", `Vaste lasten: ${Math.round(fr * 100)}% van het inkomen`, "Onder de 50–60% is een gezonde verhouding."]); }
+  // Gezamenlijke rekening
+  const j = st.joint, endBal = jointBalance(App.month);
+  if (j.inleg + j.income > 0 || j.expense > 0) {
+    if (j.net < 0) out.push(["warn", `Gezamenlijke rekening: ${fmt(-j.net)} meer uit dan erin`, `Deze maand ging er ${fmt(j.inleg + j.income)} in en ${fmt(j.expense + j.saved)} uit. Is dit eenmalig, of moet de vaste inleg omhoog?`]);
+    else out.push(["good", `Gezamenlijke rekening: ${fmt(j.net)} over deze maand`, "De inleg dekt de gezamenlijke uitgaven. Laat je het staan als buffer, of zet je het naar de spaarrekening?"]);
+  }
+  if (endBal !== null && endBal < 0) out.push(["bad", "Gezamenlijke rekening komt onder nul", `Verwacht saldo eind ${monthName(App.month)}: −${fmt(-endBal)}. Leg extra in of schuif een uitgave door.`]);
+  const recIn = sum(activeRecurring().filter(r => r.type === "inleg"), perMonth);
+  const recOut = sum(activeRecurring().filter(r => r.shared && (r.type === "uitgave" || r.type === "sparen")), perMonth)
+    + sum(D().mortgages.filter(m => m.auto_book && m.shared), m => { const ms = mortgageStats(m); return ms.row ? ms.row.interest + ms.row.principal : 0; });
+  if (recIn > 0 && recOut > 0) {
+    const left = recIn - recOut;
+    if (left < 0) out.push(["bad", "Vaste inleg dekt de vaste lasten niet", `Vaste inleg ${fmt(recIn)} per maand, vaste lasten van de gezamenlijke rekening ${fmt(recOut)}. Er komt elke maand ${fmt(-left)} tekort, nog vóór boodschappen.`]);
+    else out.push(["info", `Na de vaste lasten blijft ${fmt(left)} per maand over op de gezamenlijke rekening`, `Vaste inleg ${fmt(recIn)}, vaste lasten ${fmt(recOut)}. Dit is jullie ruimte voor boodschappen en andere gezamenlijke uitgaven.`]);
+  } else if (!recIn && recOut > 0 && App.members.length > 1) out.push(["info", "Vaste inleg nog niet ingesteld", "Zet bij 🔁 Vaste posten de maandelijkse inleg van ieder op de gezamenlijke rekening. Dan ziet de app of jullie inleg genoeg is."]);
   const subs = activeRecurring().filter(r => r.type === "uitgave" && /abonnement|streaming|telefoon/i.test((catById(r.category_id) || {}).name || ""));
   if (subs.length) out.push(["info", `Abonnementen & telefoon: ${fmt(sum(subs, perMonth) * 12)} per jaar`, `${subs.map(r => r.description).join(", ")}. Gebruiken jullie ze allemaal nog?`]);
   // buffer vs werkelijk spaargeld
@@ -1427,7 +1512,8 @@ function renderSettings() {
   if (!$("#settingsForm").contains(document.activeElement)) {
     $("#setMyName").value = (App.members.find(m => isMe(m.user_id)) || {}).display_name || "";
     $("#setHhName").value = App.household.name;
-    $$("input[name=splitMode]").forEach(r => r.checked = r.value === App.household.split_mode);
+    const js = jointStart();
+    $("#setJointBal").value = js ? amountStr(js.bal) : ""; $("#setJointDate").value = js ? js.date : "";
   }
   const groups = [INCOME_GROUP, ...GROUPS];
   $("#catTable").innerHTML = `<table><thead><tr><th>Icoon</th><th>Naam</th><th>Groep</th><th>Maandbudget (€)</th><th><span class="sr-only">Acties</span></th></tr></thead><tbody>${
@@ -1448,7 +1534,9 @@ async function act(statusEl, fn, okMsg) {
   catch (e) { say(statusEl, niceError(e), true); return false; }
 }
 function goTab(tab) { App.tab = tab; $("#moreMenu").classList.add("hidden"); say($("#appStatus"), ""); renderAll(); window.scrollTo({ top: 0 }); }
-document.addEventListener("click", e => { const g = e.target.closest("[data-goto]"); if (g) goTab(g.dataset.goto); });
+document.addEventListener("click", e => { const g = e.target.closest("[data-goto]"); if (g) goTab(g.dataset.goto);
+  if (e.target.closest("[data-newinleg]")) { goTab("vast"); resetRecForm(); $$("input[name=recType]").forEach(r => r.checked = r.value === "inleg");
+    fillSelects(); $("#recDesc").value = "Inleg gezamenlijke rekening"; $("#recForm").scrollIntoView({ behavior: "smooth" }); $("#recAmount").focus(); } });
 
 // Inloggen
 $("#authForm").addEventListener("submit", async e => { e.preventDefault(); const st = $("#authStatus");
@@ -1496,7 +1584,10 @@ $("#nextMonth").addEventListener("click", () => { App.month = addMonths(App.mont
 $("#thisMonth").addEventListener("click", () => { App.month = thisYm(); renderAll(); });
 
 /* ----- Invoeren ----- */
-$$("input[name=txType]").forEach(r => r.addEventListener("change", () => { $("#txCategory").value = ""; fillSelects(); }));
+const setFrom = (name, shared) => $$(`input[name=${name}]`).forEach(r => r.checked = r.value === (shared ? "gez" : "eigen"));
+const getFrom = name => $(`input[name=${name}]:checked`).value === "gez";
+const defaultFrom = type => type !== "inkomst";   // uitgaven en sparen standaard van de gezamenlijke rekening, salaris op de eigen rekening
+$$("input[name=txType]").forEach(r => r.addEventListener("change", () => { $("#txCategory").value = ""; if (!$("#txId").value) setFrom("txFrom", defaultFrom(r.value)); fillSelects(); }));
 $("#txRepeat").addEventListener("change", () => $("#txRepeatOpts").classList.toggle("hidden", !$("#txRepeat").checked));
 function resetTxForm() {
   $("#txForm").reset(); ["#txId", "#txRecurringId", "#txRecurringMonth"].forEach(s => $(s).value = "");
@@ -1511,10 +1602,11 @@ $("#txForm").addEventListener("submit", async e => {
   if (!(amount > 0)) { say(st, "Vul een geldig bedrag in, bijvoorbeeld 12,50.", true); return $("#txAmount").focus(); }
   if (!$("#txDate").value) return say(st, "Kies een datum.", true);
   if (type === "sparen" && !$("#txAccount").value) return say(st, "Maak eerst een spaarrekening aan bij 💰 Sparen & huis.", true);
-  const row = { type, amount, date: $("#txDate").value, category_id: type === "sparen" ? null : ($("#txCategory").value || null),
-    account_id: type === "sparen" ? $("#txAccount").value : null, description: $("#txDesc").value.trim() || null, shared: $("#txShared").checked };
+  const row = { type, amount, date: $("#txDate").value, category_id: type === "inkomst" || type === "uitgave" ? ($("#txCategory").value || null) : null,
+    account_id: type === "sparen" ? $("#txAccount").value : null, description: $("#txDesc").value.trim() || (type === "inleg" ? "Inleg gezamenlijke rekening" : null),
+    shared: type === "inleg" ? false : getFrom("txFrom") };
   const id = $("#txId").value, recId = $("#txRecurringId").value, recYm = $("#txRecurringMonth").value;
-  const label = type === "sparen" ? (accById(row.account_id) || {}).name : (catById(row.category_id) || {}).name;
+  const label = type === "inleg" ? "inleg" : type === "sparen" ? (accById(row.account_id) || {}).name : (catById(row.category_id) || {}).name;
   const repeat = $("#txRepeat").checked && !id && !recId;
   const ok = await act(st, async () => {
     if (repeat) {
@@ -1544,7 +1636,7 @@ $("#txTable").addEventListener("click", async e => {
     $("#txId").value = b.dataset.edit ? t.id : "";
     $("#txRecurringId").value = b.dataset.adjust ? t.recurring_id : ""; $("#txRecurringMonth").value = b.dataset.adjust ? App.month : "";
     $("#txAmount").value = amountStr(t.amount); $("#txDate").value = t.date; $("#txCategory").value = t.category_id || ""; $("#txAccount").value = t.account_id || "";
-    $("#txDesc").value = t.description || ""; $("#txShared").checked = !!t.shared; $("#txRepeat").checked = false; $("#txRepeatWrap").classList.add("hidden");
+    $("#txDesc").value = t.description || ""; setFrom("txFrom", !!t.shared); $("#txRepeat").checked = false; $("#txRepeatWrap").classList.add("hidden");
     $("#h-invoeren").textContent = b.dataset.adjust ? `Vaste post aanpassen — alleen ${monthName(App.month)}` : "Post wijzigen";
     $("#txSubmit").textContent = "Wijziging opslaan"; $("#txCancel").classList.remove("hidden"); $("#dropzone").classList.add("hidden");
     goTab("invoeren"); $("#txAmount").focus();
@@ -1561,15 +1653,15 @@ $("#txTable").addEventListener("click", async e => {
 
 // CSV-export
 $("#exportCsv").addEventListener("click", () => {
-  const rows = [["Datum", "Soort", "Bedrag", "Categorie/rekening", "Omschrijving", "Wie", "Gezamenlijk", "Vast"]];
-  filteredTx().forEach(t => rows.push([t.date, t.type, amountStr(t.amount), txLabel(t).replace(/&amp;/g, "&"), t.description || "", memberName(t.user_id), t.shared ? "ja" : "nee", t.auto ? "ja" : "nee"]));
+  const rows = [["Datum", "Soort", "Bedrag", "Categorie/rekening", "Omschrijving", "Wie", "Rekening", "Vast"]];
+  filteredTx().forEach(t => rows.push([t.date, t.type, amountStr(t.amount), txLabel(t).replace(/&amp;/g, "&"), t.description || "", memberName(t.user_id), t.type === "inleg" ? "eigen → gezamenlijk" : t.shared ? "gezamenlijk" : "eigen", t.auto ? "ja" : "nee"]));
   const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = `huishoudboekje-${App.month}.csv`; a.click();
 });
 
 /* ----- Vaste posten ----- */
-$$("input[name=recType]").forEach(r => r.addEventListener("change", () => { $("#recCategory").value = ""; fillSelects(); }));
+$$("input[name=recType]").forEach(r => r.addEventListener("change", () => { $("#recCategory").value = ""; if (!$("#recId").value) setFrom("recFrom", defaultFrom(r.value)); fillSelects(); }));
 function resetRecForm() {
   $("#recForm").reset(); $("#recId").value = ""; $("#recStart").value = thisYm() + "-01"; $("#recFromNowWrap").classList.add("hidden");
   $("#recFormTitle").textContent = "Vaste post toevoegen"; $("#recSubmit").textContent = "Toevoegen"; $("#recCancel").classList.add("hidden"); fillSelects();
@@ -1578,14 +1670,15 @@ $("#recCancel").addEventListener("click", () => { resetRecForm(); say($("#recSta
 $("#recForm").addEventListener("submit", async e => {
   e.preventDefault();
   const st = $("#recStatus"), amount = parseAmount($("#recAmount").value), type = $("input[name=recType]:checked").value;
+  if (type === "inleg" && !$("#recDesc").value.trim()) $("#recDesc").value = "Inleg gezamenlijke rekening";
   if (!$("#recDesc").value.trim()) return say(st, "Geef de vaste post een naam.", true);
   if (!(amount > 0)) return say(st, "Vul een geldig bedrag in.", true);
   if (!$("#recStart").value) return say(st, "Kies wanneer hij de eerste keer is.", true);
   if (type === "sparen" && !$("#recAccount").value) return say(st, "Maak eerst een rekening aan bij 💰 Sparen & huis.", true);
-  const row = { type, amount, description: $("#recDesc").value.trim(), category_id: type === "sparen" ? null : ($("#recCategory").value || null),
+  const row = { type, amount, description: $("#recDesc").value.trim(), category_id: type === "inkomst" || type === "uitgave" ? ($("#recCategory").value || null) : null,
     account_id: type === "sparen" ? $("#recAccount").value : null, every_months: +$("#recEvery").value, day_of_month: +$("#recStart").value.slice(8, 10),
     start_month: $("#recStart").value.slice(0, 7) + "-01", end_month: $("#recEnd").value ? $("#recEnd").value.slice(0, 7) + "-01" : null,
-    user_id: $("#recWho").value, shared: $("#recShared").checked };
+    user_id: $("#recWho").value, shared: type === "inleg" ? false : getFrom("recFrom") };
   if (row.end_month && row.end_month < row.start_month) return say(st, "De laatste keer ligt vóór de eerste keer.", true);
   const id = $("#recId").value;
   const ok = await act(st, async () => {
@@ -1607,7 +1700,7 @@ $("#fixedLists").addEventListener("click", async e => {
     $("#recCategory").value = r.category_id || ""; $("#recAccount").value = r.account_id || ""; $("#recEvery").value = r.every_months;
     $("#recStart").value = `${r.start_month.slice(0, 7)}-${pad(Math.min(r.day_of_month, daysIn(r.start_month.slice(0, 7))))}`;
     $("#recEnd").value = r.end_month ? r.end_month.slice(0, 7) + "-" + pad(Math.min(r.day_of_month, daysIn(r.end_month.slice(0, 7)))) : "";
-    $("#recWho").value = r.user_id; $("#recShared").checked = r.shared;
+    $("#recWho").value = r.user_id; setFrom("recFrom", !!r.shared);
     const showFromNow = r.start_month.slice(0, 7) < thisYm();
     $("#recFromNowWrap").classList.toggle("hidden", !showFromNow); $("#recFromNow").checked = true; $("#recFromNowMonth").textContent = monthName(thisYm());
     $("#recFormTitle").textContent = `“${r.description}” wijzigen`; $("#recSubmit").textContent = "Wijziging opslaan"; $("#recCancel").classList.remove("hidden");
@@ -1735,8 +1828,11 @@ $("#mortgageCards").addEventListener("submit", async e => {
 
 /* ----- Instellingen ----- */
 $("#settingsForm").addEventListener("submit", async e => { e.preventDefault();
+  const balTxt = $("#setJointBal").value.trim(), bal = balTxt ? parseAmount(balTxt.replace(/^[-−]/, "")) * (/^[-−]/.test(balTxt) ? -1 : 1) : null;
+  if (balTxt && !Number.isFinite(bal)) return say($("#setStatus"), "Het saldo is geen geldig bedrag.", true);
+  if (balTxt && !$("#setJointDate").value) return say($("#setStatus"), "Kies ook de datum waarop dit saldo gold.", true);
   try { await App.store.updateMyName($("#setMyName").value.trim());
-    await App.store.updateHousehold({ name: $("#setHhName").value.trim(), split_mode: $("input[name=splitMode]:checked").value });
+    await App.store.updateHousehold({ name: $("#setHhName").value.trim(), joint_start_balance: balTxt ? bal : null, joint_start_date: balTxt ? $("#setJointDate").value : null });
     document.activeElement.blur(); await route(); say($("#setStatus"), "✓ Opgeslagen."); } catch (err) { say($("#setStatus"), niceError(err), true); } });
 $("#catTable").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const st = $("#catStatus");
