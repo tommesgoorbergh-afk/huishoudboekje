@@ -278,7 +278,25 @@
         <button class="btn" type="submit">Inloggen</button>
         <button class="btn secondary" type="button" id="signupBtn">Nieuw account maken</button>
       </div>
+      <p style="margin:.75rem 0 0"><button class="link" type="button" id="forgotBtn">Wachtwoord vergeten?</button></p>
       <p id="authStatus" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ================= Nieuw wachtwoord (na de link in de mail) ================= -->
+<section id="recoveryView" class="hidden auth-wrap">
+  <div class="center-box card">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">€</span> Huishoudboekje</div>
+    <h1 style="font-size:1.4rem;margin:0 0 .25rem">Kies een nieuw wachtwoord</h1>
+    <p class="muted">Je bent via de link in de mail binnengekomen. Kies nu een nieuw wachtwoord.</p>
+    <form id="recoveryForm" novalidate>
+      <div class="field"><label for="newPw1">Nieuw wachtwoord <span class="muted small">(minimaal 6 tekens)</span></label>
+        <input id="newPw1" type="password" autocomplete="new-password" required minlength="6"></div>
+      <div class="field"><label for="newPw2">Nog een keer</label>
+        <input id="newPw2" type="password" autocomplete="new-password" required minlength="6"></div>
+      <button class="btn" type="submit">Wachtwoord opslaan</button>
+      <p class="status" role="status" aria-live="polite" data-formstatus></p>
     </form>
   </div>
 </section>
@@ -584,6 +602,15 @@
             <button class="btn" type="submit">Overstappen</button>
             <p class="status" role="status" aria-live="polite" data-formstatus></p>
           </form>
+          <form id="pwForm" style="margin-top:1.25rem;border-top:1px solid var(--border);padding-top:1rem" novalidate>
+            <h3>Wachtwoord wijzigen</h3>
+            <div class="form-grid">
+              <div class="field"><label for="chPw1">Nieuw wachtwoord <span class="muted small">(min. 6 tekens)</span></label><input id="chPw1" type="password" autocomplete="new-password" minlength="6"></div>
+              <div class="field"><label for="chPw2">Nog een keer</label><input id="chPw2" type="password" autocomplete="new-password" minlength="6"></div>
+            </div>
+            <button class="btn secondary" type="submit">Wachtwoord wijzigen</button>
+            <p class="status" role="status" aria-live="polite" data-formstatus></p>
+          </form>
         </div>
         <form class="card" id="settingsForm">
           <div class="field"><label for="setMyName">Mijn naam</label><input id="setMyName" required></div>
@@ -678,6 +705,8 @@ function parseDateNL(s) {
 function say(el, msg, isError = false) { el.textContent = msg; el.style.color = isError ? "var(--bad)" : ""; }
 function niceError(e) {
   const m = (e && (e.message || e.error_description)) || String(e);
+  if (/rate limit|security purposes|only request this after/i.test(m)) return "Er is net al een mail gestuurd. Wacht een minuut en probeer het daarna opnieuw.";
+  if (/should be different|same_password/i.test(m)) return "Kies een ander wachtwoord dan je huidige.";
   if (/Invalid login/i.test(m)) return "E-mailadres of wachtwoord klopt niet.";
   if (/already registered/i.test(m)) return "Dit e-mailadres heeft al een account. Log in.";
   if (/Email not confirmed/i.test(m)) return "Bevestig eerst je e-mailadres via de link in je mail.";
@@ -844,6 +873,8 @@ const SupaStore = {
   async signIn(email, password) { this.ok(await this.sb.auth.signInWithPassword({ email, password })); },
   async signUp(email, password) { return !!this.ok(await this.sb.auth.signUp({ email, password })).session; },
   async signOut() { await this.sb.auth.signOut(); },
+  async resetPassword(email) { this.ok(await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+  async updatePassword(password) { this.ok(await this.sb.auth.updateUser({ password })); },
   async getHousehold() {
     const me = await this.getUser();
     const mine = this.ok(await this.sb.from("household_members").select("household_id").eq("user_id", me.id).maybeSingle());
@@ -883,8 +914,11 @@ const accById = id => (D().savings_accounts || []).find(a => a.id === id);
 const memberName = id => id ? ((App.members.find(m => m.user_id === id) || {}).display_name || "Onbekend") : "Samen";
 const isMe = id => id === App.user.id;
 
-function show(view) { ["authView", "setupView", "appView"].forEach(v => $("#" + v).classList.toggle("hidden", v !== view)); }
+function show(view) { ["authView", "recoveryView", "setupView", "appView"].forEach(v => $("#" + v).classList.toggle("hidden", v !== view)); }
 
+// Komt iemand binnen via de "wachtwoord vergeten"-mail? (Supabase zet dit achter # in het adres)
+const AUTH_HASH = new URLSearchParams(location.hash.slice(1));
+App.recovery = AUTH_HASH.get("type") === "recovery";
 async function boot() {
   App.store = (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) ? SupaStore : DemoStore;
   try { await App.store.init(); }
@@ -897,7 +931,14 @@ async function boot() {
     sel.onchange = async () => { DemoStore.s.currentUser = sel.value; DemoStore.save(); await route(); };
     $("#demoReset").onclick = () => { if (confirm("Alle demo-gegevens wissen en opnieuw beginnen?")) { localStorage.removeItem(DemoStore.KEY); location.reload(); } };
   } else {
-    App.store.sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(route, 0); });
+    App.store.sb.auth.onAuthStateChange(ev => {
+      if (ev === "PASSWORD_RECOVERY") App.recovery = true;
+      if (ev === "SIGNED_IN" || ev === "SIGNED_OUT" || ev === "PASSWORD_RECOVERY") setTimeout(route, 0); });
+  }
+  if (AUTH_HASH.get("error_description")) {
+    say($("#authStatus"), /expired|invalid/i.test(AUTH_HASH.get("error_code") + AUTH_HASH.get("error_description"))
+      ? "Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan via “Wachtwoord vergeten?”." : AUTH_HASH.get("error_description"), true);
+    history.replaceState(null, "", location.pathname);
   }
   await route();
 }
@@ -905,6 +946,7 @@ async function boot() {
 async function route() {
   App.user = await App.store.getUser();
   if (!App.user) return show("authView");
+  if (App.recovery) return show("recoveryView");
   let hh;
   try { hh = await App.store.getHousehold(); } catch (e) { show("setupView"); return say($("#setupStatus"), niceError(e), true); }
   if (!hh) return show("setupView");
@@ -1545,6 +1587,25 @@ $("#signupBtn").addEventListener("click", async () => { const st = $("#authStatu
   if (!email || pw.length < 6) return say(st, "Vul een e-mailadres en een wachtwoord van minimaal 6 tekens in.", true);
   try { say(st, "Account aanmaken…"); if (await App.store.signUp(email, pw)) { say(st, ""); await route(); } else say(st, "Gelukt! Open de bevestigingsmail en klik op de link. Log daarna hier in."); }
   catch (err) { say(st, niceError(err), true); } });
+$("#forgotBtn").addEventListener("click", async () => { const st = $("#authStatus"), email = $("#authEmail").value.trim();
+  if (App.store.mode === "demo") return say(st, "In de demo is er geen wachtwoord.", true);
+  if (!/^\S+@\S+\.\S+$/.test(email)) { say(st, "Vul eerst hierboven je e-mailadres in en tik dan opnieuw op “Wachtwoord vergeten?”.", true); return $("#authEmail").focus(); }
+  try { say(st, "Bezig…"); await App.store.resetPassword(email);
+    say(st, `Als ${email} een account heeft, krijg je binnen een paar minuten een mail met een link. Kijk ook in je spam. Open de link en kies een nieuw wachtwoord.`); }
+  catch (err) { say(st, niceError(err), true); } });
+const checkPw = (a, b) => a.length < 6 ? "Het wachtwoord moet minimaal 6 tekens hebben." : a !== b ? "De twee wachtwoorden zijn niet hetzelfde." : null;
+$("#recoveryForm").addEventListener("submit", e => { e.preventDefault();
+  busyForm(e.target, "Bezig…", async () => {
+    const msg = checkPw($("#newPw1").value, $("#newPw2").value); if (msg) throw new Error(msg);
+    await App.store.updatePassword($("#newPw1").value);
+    App.recovery = false; history.replaceState(null, "", location.pathname); e.target.reset();
+    await route(); say($("#appStatus"), "✓ Je nieuwe wachtwoord is opgeslagen."); }); });
+$("#pwForm").addEventListener("submit", e => { e.preventDefault();
+  busyForm(e.target, "Bezig…", async () => {
+    if (App.store.mode === "demo") throw new Error("In de demo is er geen wachtwoord.");
+    const msg = checkPw($("#chPw1").value, $("#chPw2").value); if (msg) throw new Error(msg);
+    await App.store.updatePassword($("#chPw1").value); e.target.reset();
+    say(e.target.querySelector("[data-formstatus]"), "✓ Wachtwoord gewijzigd."); }); });
 $$("[data-logout]").forEach(b => b.addEventListener("click", async () => {
   if (App.store.mode === "demo") return alert("In demo-modus kun je niet uitloggen. Wissel van persoon bovenaan.");
   await App.store.signOut(); await route(); }));

@@ -143,3 +143,8 @@ Jullie hebben ieder een eigen rekening (waar het salaris op komt) en samen een g
 - Het **Overzicht** toont de kaart *Gezamenlijke rekening* (inleg, uitgaven, saldo) en *Eigen rekeningen* (inkomen − inleg − eigen uitgaven = over).
 
 Eenmalig nodig: voer `supabase/update-gezamenlijke-rekening.sql` uit in Supabase (**SQL Editor → New query → plakken → Run**).
+
+## Wachtwoord vergeten
+Tik op het inlogscherm op **Wachtwoord vergeten?** (vul eerst je e-mailadres in). Je krijgt een mail met een link; daarmee kies je een nieuw wachtwoord. Ingelogd kun je je wachtwoord ook wijzigen bij ⚙️ Instellingen.
+
+Eenmalig nodig in Supabase: **Authentication → URL Configuration** → zet **Site URL** op `https://tommesgoorbergh-afk.github.io/huishoudboekje/` en voeg hetzelfde adres toe bij **Redirect URLs**.
