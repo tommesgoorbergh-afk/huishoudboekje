@@ -1,7 +1,7 @@
 // Kleine service worker: nodig om de app te kunnen installeren.
 // Haalt altijd eerst de nieuwste versie op; zonder internet toont hij de laatst bewaarde pagina.
 // Gegevens uit Supabase worden NIET bewaard op de telefoon.
-const CACHE = "huishoudboekje-v3";
+const CACHE = "huishoudboekje-v4";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener("fetch", e => {
